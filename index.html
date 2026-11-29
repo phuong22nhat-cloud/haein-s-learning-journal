@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>haein's learning journal ♥</title>
+<meta name="theme-color" content="#ffc4df">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="haein journal">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="logo" onclick="go('home')"><span class="heart">♥</span> <span id="logoName">haein</span>'s journal</div>
+  <span class="sync-dot" id="syncDot" title="Trạng thái đồng bộ">☁</span>
+  <button class="icon-btn" title="Đồng bộ ngay" onclick="syncAll(true)">⟳</button>
+  <button class="icon-btn" title="Cài đặt" onclick="go('settings')">⚙</button>
+</header>
+
+<main>
+  <span class="sparkle" style="left:-6px;top:120px">✦</span>
+  <span class="sparkle" style="right:-4px;top:420px;animation-delay:.8s">✦</span>
+  <div id="status"></div>
+
+  <!-- ================= TRANG CHỦ ================= -->
+  <section id="v-home">
+    <div class="banner">
+      <div class="banner-small">✦ welcome to ✦</div>
+      <h1><span id="ownerName">haein</span>'s<br>learning journal</h1>
+      <div class="banner-sub">♥ một chút mỗi ngày ♥</div>
+    </div>
+    <div class="win w-welcome">
+      <div class="win-title"><span class="t">welcome.exe</span><span class="hearts">♥♥♥</span><span class="ctl">_</span><span class="ctl">×</span></div>
+      <div class="hero">
+        <div class="monitor"><div class="screen">VOCA<br>TRAIN<br><span class="blink">♥ PRESS START ♥</span></div></div>
+        <div class="monitor-foot"></div>
+        <p id="greet"></p>
+        <div class="streak" id="streak"></div>
+      </div>
+    </div>
+
+    <div class="win w-cal">
+      <div class="win-title"><span class="t">calendar.exe</span><span class="hearts">♥</span><span class="ctl">×</span></div>
+      <div class="win-body">
+        <div class="cal-head">
+          <button class="btn cal-nav" onclick="moveMonth(-1)" aria-label="Tháng trước">◀</button>
+          <b id="calTitle"></b>
+          <button class="btn cal-nav" onclick="moveMonth(1)" aria-label="Tháng sau">▶</button>
+        </div>
+        <div class="cal" id="cal"></div>
+        <div class="cal-legend">♥ = hôm đó bạn có học</div>
+      </div>
+    </div>
+
+    <div class="win">
+      <div class="win-title"><span class="t">my_decks.exe</span><span class="hearts">♥♥</span><span class="ctl">×</span></div>
+      <div class="win-body"><div class="decks" id="decks"></div></div>
+    </div>
+
+    <div class="win">
+      <div class="win-title"><span class="t">stats.exe</span><span class="hearts">♥♥♥♥</span><span class="ctl">×</span></div>
+      <div class="win-body" id="stats"></div>
+    </div>
+  </section>
+
+  <!-- ================= HỌC ================= -->
+  <section id="v-study" class="hidden">
+    <div class="win">
+      <div class="win-title"><span class="t" id="studyTitle">deck.exe</span><span class="hearts">♥</span><span class="ctl" style="cursor:pointer" onclick="go('home')" title="Về trang chủ">×</span></div>
+      <div class="win-body">
+        <div class="study-top">
+          <button class="btn" onclick="go('home')">◀</button>
+          <div class="bar" id="bar"></div>
+          <span class="count" id="count"></span>
+        </div>
+        <div id="studyArea"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= CÀI ĐẶT ================= -->
+  <section id="v-settings" class="hidden">
+    <div class="win">
+      <div class="win-title"><span class="t">settings.exe</span><span class="ctl" style="cursor:pointer" onclick="go('home')">×</span></div>
+      <div class="win-body">
+        <label class="f" for="ownerInput">Tên hiện trên tiêu đề</label>
+        <input class="f" id="ownerInput" maxlength="24" placeholder="haein">
+
+        <label class="f" for="apiUrl">Link kết nối Google Sheet (Apps Script)</label>
+        <input class="f" id="apiUrl" placeholder="https://script.google.com/macros/s/.../exec">
+        <div class="hint">Xem hướng dẫn "Bước 2" trong README để lấy link này.</div>
+
+        <label class="f" for="newLimit">Số từ mới mỗi ngày (mỗi bộ thẻ)</label>
+        <input class="f" id="newLimit" type="number" min="0" max="500">
+
+        <label class="f" for="mode">Cách học</label>
+        <select class="f" id="mode">
+          <option value="type-word">Nhìn nghĩa / hình → gõ từ</option>
+          <option value="type-meaning">Nhìn từ → gõ nghĩa</option>
+          <option value="flip">Lật thẻ, không gõ</option>
+        </select>
+
+        <label class="f" for="voice">Giọng đọc máy (khi từ không có file âm thanh)</label>
+        <select class="f" id="voice">
+          <option value="auto">Tự nhận: chữ Hàn → tiếng Hàn, còn lại → tiếng Anh</option>
+          <option value="en-US">Tiếng Anh (Mỹ)</option>
+          <option value="en-GB">Tiếng Anh (Anh)</option>
+          <option value="ko-KR">Tiếng Hàn</option>
+          <option value="ja-JP">Tiếng Nhật</option>
+          <option value="zh-CN">Tiếng Trung</option>
+          <option value="">Tắt</option>
+        </select>
+
+        <div class="row" style="margin-top:22px"><button class="btn pink" onclick="saveSettings()">♥ Lưu</button></div>
+
+        <label class="f" style="margin-top:28px">Sao lưu dự phòng</label>
+        <div class="hint">Khi đã kết nối Google Sheet, tiến độ tự lưu vào Sheet. Tải file sao lưu chỉ để phòng hờ.</div>
+        <div class="row">
+          <button class="btn" onclick="exportData()">⬇ Tải sao lưu</button>
+          <button class="btn" onclick="document.getElementById('importFile').click()">⬆ Khôi phục</button>
+          <input type="file" id="importFile" accept=".json" class="hidden" onchange="importData(event)">
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>

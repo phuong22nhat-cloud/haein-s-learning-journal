@@ -16,7 +16,7 @@ function doGet(e) {
   ss.getSheets().forEach(function (sh) {
     var name = sh.getName();
     if (name.charAt(0) === '_' || sh.isSheetHidden()) return;
-    decks.push({ name: name, rows: readDeck(sh) });
+    decks.push({ id: sh.getSheetId(), name: name, rows: readDeck(sh) }); // id không đổi khi đổi tên tab
   });
   return json({
     ok: true,

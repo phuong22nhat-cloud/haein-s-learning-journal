@@ -72,21 +72,23 @@ function mediaUrl(url, kind) {
     ? `https://drive.google.com/thumbnail?id=${m[1]}&sz=w1000`
     : `https://drive.google.com/uc?export=download&id=${m[1]}`;
 }
-function buildDeck(name, rows) {
-  if (!rows.length) return { cards: {}, order: [] };
+// key: mã cố định của tab (không đổi khi đổi tên tab)
+function buildDeck(name, rows, key) {
+  key = String(key ?? name);
+  if (!rows.length) return { key, cards: {}, order: [] };
   const col = mapColumns(rows[0]);
   const get = (r, k) => col[k] >= 0 ? String(r[col[k]] ?? "").trim() : "";
   const cards = {}, order = [];
   for (const r of col.header ? rows.slice(1) : rows) {
     const front = get(r, "front");
     if (!front) continue;
-    const id = cardId(name, front);
+    const id = cardId(key, front);
     if (cards[id]) continue;
     cards[id] = { front, back: get(r, "back"), example: get(r, "example"), note: get(r, "note"),
                   image: mediaUrl(get(r, "image"), "image"), audio: mediaUrl(get(r, "audio"), "audio") };
     order.push(id);
   }
-  return { cards, order };
+  return { key, cards, order };
 }
 function useDemo() {
   db.decks = {};
@@ -107,7 +109,7 @@ async function pull() {
   const data = await res.json();
   if (!data.ok) throw new Error(data.error || "Lỗi máy chủ");
   const decks = {};
-  for (const d of data.decks) decks[d.name] = buildDeck(d.name, d.rows);
+  for (const d of data.decks) decks[d.name] = buildDeck(d.name, d.rows, d.id);
   db.decks = decks;
   for (const p of data.progress) {
     const local = db.progress[p.id];
@@ -226,7 +228,7 @@ function deckQueue(name) {
   }
   ready.sort((a, b) => db.progress[a].due - db.progress[b].due);
   waiting.sort((a, b) => db.progress[a].due - db.progress[b].due);
-  const left = Math.max(0, db.settings.newLimit - logGet(todayKey(), name).new);
+  const left = Math.max(0, db.settings.newLimit - logGet(todayKey(), deck.key).new);
   return { ready, waiting, newIds: fresh.slice(0, left), due: ready.length + waiting.length };
 }
 
@@ -561,10 +563,11 @@ function answer(grade) {
   autoplayOK = true;
   const wasNew = !db.progress[current];
   const p = schedule(db.progress[current], grade);
-  p.deck = deckName; p.updated = Date.now();
+  const dk = db.decks[deckName].key;
+  p.deck = dk; p.updated = Date.now();
   db.progress[current] = p;
   db.pendingP[current] = 1;
-  addLog(db.pendingL, todayKey() + "|" + deckName, wasNew ? { new: 1 } : { reviews: 1 });
+  addLog(db.pendingL, todayKey() + "|" + dk, wasNew ? { new: 1 } : { reviews: 1 });
   sessionDone++;
   save(); schedulePush();
   current = null; renderStudy();

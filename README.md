@@ -33,7 +33,8 @@ Bạn làm theo 4 bước dưới đây. Chỉ cần làm **một lần**.
    - **Nghĩa** có nhiều cách viết thì ngăn cách bằng dấu phẩy, ví dụ `cuộc họp, buổi họp`. Khi gõ, bạn đúng một cách là được.
    - **Hình ảnh**: dán link ảnh, hoặc dùng công thức `=IMAGE("link ảnh")` để thấy luôn ảnh trong Sheet.
    - **Âm thanh**: dán link file .mp3. Để trống thì web dùng giọng đọc của máy (tự nhận tiếng Hàn hay tiếng Anh).
-4. Tab có tên bắt đầu bằng dấu gạch dưới `_` sẽ bị bỏ qua. Web sẽ tự tạo 2 tab ẩn là `_tiendo` và `_nhatky` để lưu tiến độ. **Đừng xóa hay sửa 2 tab này.**
+4. Bạn thoải mái trang trí Sheet (font, màu, cỡ chữ, độ rộng cột), đổi tên file, đổi tên tab hay đổi thứ tự cột. Tiến độ không bị ảnh hưởng. Chỉ cần **giữ nguyên chữ ở dòng tiêu đề** (Từ, Nghĩa…) để web biết cột nào là cột nào. Lưu ý: nếu sửa chính chữ ở cột **Từ** (ví dụ sửa lỗi chính tả), web sẽ coi đó là từ mới.
+5. Tab có tên bắt đầu bằng dấu gạch dưới `_` sẽ bị bỏ qua. Web sẽ tự tạo 2 tab ẩn là `_tiendo` và `_nhatky` để lưu tiến độ. **Đừng xóa hay sửa 2 tab này.**
 
 > Lần này **không cần** chia sẻ Sheet công khai. Sheet vẫn riêng tư, chỉ web của bạn đọc được qua đường link ở Bước 2.
 
@@ -68,8 +69,8 @@ Bước này tạo một "cầu nối" để web đọc từ vựng và lưu ti�
 Nếu bạn chưa có repo, làm như sau:
 1. Đăng ký tài khoản ở https://github.com (**Sign up**), rồi xác nhận email.
 2. Bấm **+ → New repository**. Đặt tên, ví dụ `voca-train`, chọn **Public**, rồi bấm **Create repository**.
-3. Tải file **voca-train.zip** về máy, rồi giải nén. Trên Windows, chuột phải vào file và chọn **Extract All / Giải nén tất cả**. Trên Mac, bấm đúp vào file. Bạn sẽ có thư mục **voca-train** chứa 10 file.
-4. Quay lại trang GitHub, bấm **uploading an existing file**. Mở thư mục **voca-train**, chọn **tất cả 10 file bên trong** (Ctrl+A trên Windows, Cmd+A trên Mac), kéo thả vào khung trên GitHub, rồi bấm **Commit changes**. Lưu ý: kéo các **file**, đừng kéo cả thư mục.
+3. Tải file **voca-train.zip** về máy, rồi giải nén. Trên Windows, chuột phải vào file và chọn **Extract All / Giải nén tất cả**. Trên Mac, bấm đúp vào file. Bạn sẽ có thư mục **voca-train** chứa 9 file.
+4. Quay lại trang GitHub, bấm **uploading an existing file**. Mở thư mục **voca-train**, chọn **tất cả 9 file bên trong** (Ctrl+A trên Windows, Cmd+A trên Mac), kéo thả vào khung trên GitHub, rồi bấm **Commit changes**. Lưu ý: kéo các **file**, đừng kéo cả thư mục.
 5. Vào **Settings → Pages**. Mục **Source** chọn **Deploy from a branch**, mục **Branch** chọn **main** và **/(root)**, rồi bấm **Save**.
 6. Đợi 1 đến 2 phút, tải lại trang. Địa chỉ web hiện ở trên cùng, dạng `https://<tên-bạn>.github.io/voca-train/`.
 
@@ -110,6 +111,6 @@ Biểu tượng VOCA TRAIN sẽ nằm trên màn hình chính. Mở ra là ứng
 | Lỗi | Cách sửa |
 |---|---|
 | "Không kết nối được Google Sheet" | Kiểm tra link có kết thúc bằng `/exec` không, và ở Bước 2 đã chọn **Bất kỳ ai** chưa. |
-| Sửa Sheet mà web chưa đổi | Bấm ⟳. Nếu bạn vừa đổi tên tab, bộ thẻ cũ sẽ thành bộ mới (tiến độ tính lại). |
+| Sửa Sheet mà web chưa đổi | Bấm ⟳. Đổi tên tab, đổi màu, đổi font đều không làm mất tiến độ. |
 | Hình không hiện | Mở link ảnh trong tab mới xem có ra ảnh không. Với Drive, kiểm tra file đã chia sẻ "Bất kỳ ai có đường liên kết". |
 | Web trên GitHub chưa thấy bản mới | Đợi 1 đến 2 phút, rồi đóng hẳn ứng dụng và mở lại. |

@@ -3,7 +3,7 @@
    ================================================================ */
 const KEY = "vocatrain-v2";
 const DAY = 86400000;
-const DEFAULTS = { owner: "haein", apiUrl: "", newLimit: 20, mode: "type-word", voice: "auto" };
+const DEFAULTS = { owner: "haein", retention: 0.9, apiUrl: "", newLimit: 20, mode: "type-word", voice: "auto" };
 
 const DEMO = {
   "Tiếng Hàn công sở (mẫu)": [
@@ -113,7 +113,9 @@ async function pull() {
   db.decks = decks;
   for (const p of data.progress) {
     const local = db.progress[p.id];
-    p.due = +p.due; p.updated = +p.updated; p.ease = +p.ease; p.interval = +p.interval; p.reps = +p.reps; p.lapses = +p.lapses;
+    for (const k of ["due", "updated", "ease", "interval", "reps", "lapses", "S", "D", "step", "last"])
+      if (p[k] !== "" && p[k] !== undefined) p[k] = +p[k]; else delete p[k];
+    if (!p.state) delete p.state;
     if (!local || p.updated > local.updated) { db.progress[p.id] = p; delete db.pendingP[p.id]; }
   }
   db.logServer = {};
@@ -192,26 +194,123 @@ function dayTotals() { // { "2026-11-29": {new, reviews} } gộp mọi bộ th�
   return out;
 }
 
-/* ---------------- Lặp lại ngắt quãng (kiểu SM-2) ---------------- */
-function schedule(p, grade) {
-  p = p ? { ...p } : { ease: 2.5, interval: 0, reps: 0, lapses: 0 };
-  if (grade === 1) {
-    if (p.reps > 0) p.lapses++;
-    p.reps = 0; p.interval = 0; p.ease = Math.max(1.3, p.ease - 0.2);
-  } else {
-    if (grade === 2) p.interval = p.reps === 0 ? 1 : Math.max(p.interval + 1, Math.round(p.interval * 1.2));
-    if (grade === 3) p.interval = p.reps === 0 ? 1 : p.reps === 1 ? 3 : Math.round(p.interval * p.ease);
-    if (grade === 4) p.interval = p.reps === 0 ? 4 : Math.round(Math.max(p.interval, 1) * p.ease * 1.3);
-    if (grade === 2) p.ease = Math.max(1.3, p.ease - 0.15);
-    if (grade === 4) p.ease += 0.15;
-    p.reps++;
+/* ---------------- Lặp lại ngắt quãng: thuật toán FSRS-5 ----------------
+   FSRS (Free Spaced Repetition Scheduler) là thuật toán Anki dùng mặc định từ 2023.
+   Mỗi thẻ có:
+   - S (stability, độ bền): số ngày để xác suất còn nhớ giảm xuống 90%.
+   - D (difficulty, độ khó): từ 1 (dễ) đến 10 (khó).
+   - R (retrievability): xác suất bạn còn nhớ vào lúc ôn.
+   Lịch ôn được xếp để lúc ôn, xác suất còn nhớ đúng bằng "tỉ lệ nhớ mục tiêu" (mặc định 90%).
+   Tham số mặc định lấy từ FSRS-5 (open-spaced-repetition). */
+const W = [0.40255, 1.18385, 3.173, 15.69105, 7.1949, 0.5345, 1.4604, 0.0046, 1.54575, 0.1192,
+           1.01925, 1.9395, 0.11, 0.29605, 2.2698, 0.2315, 2.9898, 0.51655, 0.6621];
+const DECAY = -0.5, FACTOR = 19 / 81;
+const MIN = 60000;
+const LEARN_STEPS = [1 * MIN, 10 * MIN];   // từ mới: gặp lại sau 1 phút, rồi 10 phút, rồi mới sang ngày sau
+const RELEARN_STEPS = [10 * MIN];          // từ bị quên: gặp lại sau 10 phút
+const MAX_IVL = 36500;
+
+const clampD = d => Math.min(10, Math.max(1, d));
+const retrievability = (t, s) => Math.pow(1 + FACTOR * t / s, DECAY);
+const initS = g => Math.max(W[g - 1], 0.1);
+const initD = g => clampD(W[4] - Math.exp(W[5] * (g - 1)) + 1);
+function nextD(d, g) {
+  const dp = d + (-W[6] * (g - 3)) * (10 - d) / 9;          // càng khó càng tăng chậm lại
+  return clampD(W[7] * initD(4) + (1 - W[7]) * dp);        // kéo dần về mức trung bình
+}
+function recallS(d, s, r, g) {
+  const hard = g === 2 ? W[15] : 1, easy = g === 4 ? W[16] : 1;
+  return s * (1 + Math.exp(W[8]) * (11 - d) * Math.pow(s, -W[9]) * (Math.exp((1 - r) * W[10]) - 1) * hard * easy);
+}
+function forgetS(d, s, r) {
+  const sf = W[11] * Math.pow(d, -W[12]) * (Math.pow(s + 1, W[13]) - 1) * Math.exp((1 - r) * W[14]);
+  return Math.min(sf, s);
+}
+const shortTermS = (s, g) => s * Math.exp(W[17] * (g - 3 + W[18]));
+
+function ivlFor(s, seed) {
+  const ret = db.settings.retention || 0.9;
+  let ivl = s / FACTOR * (Math.pow(ret, 1 / DECAY) - 1);
+  ivl = Math.min(MAX_IVL, Math.max(1, Math.round(ivl)));
+  if (ivl >= 3 && seed !== undefined) {                     // xê dịch ±5% để các từ không dồn cùng ngày
+    const x = Math.sin(seed) * 10000, frac = x - Math.floor(x);
+    const range = Math.max(1, Math.round(ivl * 0.05));
+    ivl += Math.round((frac * 2 - 1) * range);
   }
-  p.ease = Math.round(p.ease * 100) / 100;
-  p.due = p.interval === 0 ? Date.now() + 60000 : startOfToday() + p.interval * DAY;
+  return Math.max(1, ivl);
+}
+
+// Đổi tiến độ cũ (SM-2) sang FSRS mà không mất gì
+function migrate(p) {
+  if (!p || p.state) return p;
+  const q = { ...p };
+  if (p.interval > 0) {
+    q.state = "review"; q.S = Math.max(p.interval, 0.5);
+    q.D = clampD(11 - ((p.ease || 2.5) - 1) / 0.2 * 1.2 + 2);
+    q.last = (p.due || Date.now()) - p.interval * DAY;
+  } else {
+    q.state = "learning"; q.step = 0; q.S = initS(1); q.D = initD(1); q.last = Date.now();
+  }
+  return q;
+}
+
+// Tính lịch mới sau khi chấm điểm. g: 1 Quên, 2 Khó, 3 Nhớ, 4 Dễ
+function schedule(p0, g, id) {
+  const now = Date.now();
+  const p = p0 ? { ...migrate(p0) } : { state: "new", reps: 0, lapses: 0 };
+  const seed = id ? hashNum(id + ":" + (p.reps || 0)) : undefined;
+  const graduate = (extra = 0) => {
+    p.state = "review"; p.step = 0;
+    p.interval = ivlFor(p.S, seed) + extra;
+    p.due = startOfToday() + p.interval * DAY;
+  };
+  const stepDue = (steps) => {
+    p.interval = 0;
+    p.due = now + steps[Math.min(p.step, steps.length - 1)];
+  };
+
+  if (p.state === "new") {
+    p.S = initS(g); p.D = initD(g); p.step = 0; p.state = "learning";
+    if (g === 4) graduate();
+    else if (g === 3) { p.step = 1; stepDue(LEARN_STEPS); }
+    else if (g === 2) { p.interval = 0; p.due = now + (LEARN_STEPS[0] + LEARN_STEPS[1]) / 2; }
+    else stepDue(LEARN_STEPS);
+  } else if (p.state === "learning" || p.state === "relearning") {
+    const steps = p.state === "learning" ? LEARN_STEPS : RELEARN_STEPS;
+    p.S = shortTermS(p.S, g); p.D = nextD(p.D, g);
+    if (g === 1) { p.step = 0; stepDue(steps); }
+    else if (g === 2) { p.interval = 0; p.due = now + steps[Math.min(p.step, steps.length - 1)] * 1.5; }
+    else if (g === 3) { p.step++; if (p.step >= steps.length) graduate(); else stepDue(steps); }
+    else graduate(p.state === "learning" ? 1 : 0);
+  } else { // review
+    const t = Math.max(0, (now - (p.last || now)) / DAY);
+    const r = retrievability(t, p.S);
+    p.D = nextD(p.D, g);
+    if (g === 1) {
+      p.S = forgetS(p.D, p.S, r); p.lapses = (p.lapses || 0) + 1;
+      p.state = "relearning"; p.step = 0; stepDue(RELEARN_STEPS);
+    } else {
+      const sH = recallS(p.D, p.S, r, 2), sG = recallS(p.D, p.S, r, 3), sE = recallS(p.D, p.S, r, 4);
+      p.S = g === 2 ? sH : g === 3 ? sG : sE;
+      let iH = ivlFor(sH, seed), iG = ivlFor(sG, seed), iE = ivlFor(sE, seed);
+      iH = Math.min(iH, iG); iG = Math.max(iG, iH + 1); iE = Math.max(iE, iG + 1);  // Khó < Nhớ < Dễ
+      p.interval = g === 2 ? iH : g === 3 ? iG : iE;
+      p.due = startOfToday() + p.interval * DAY;
+    }
+  }
+  p.S = Math.round(p.S * 1000) / 1000; p.D = Math.round(p.D * 1000) / 1000;
+  p.reps = (p.reps || 0) + 1; p.last = now;
   return p;
 }
-function fmtInterval(d) {
-  if (d === 0) return "< 1 phút";
+function hashNum(s) { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 1000003; return h; }
+
+function fmtNext(p) {
+  const ms = p.due - Date.now();
+  if (p.interval === 0 || ms < DAY / 2) {
+    const m = Math.max(1, Math.round(ms / MIN));
+    return m < 60 ? m + " phút" : Math.round(m / 60) + " giờ";
+  }
+  const d = p.interval;
   if (d < 30) return d + " ngày";
   if (d < 365) return Math.round(d / 30) + " tháng";
   return (d / 365).toFixed(1) + " năm";
@@ -530,7 +629,7 @@ function renderStudy() {
   } else {
     const L = [["again", "Quên"], ["hard", "Khó"], ["good", "Nhớ"], ["easy", "Dễ"]];
     h += '<div class="row">' + L.map(([cls, name], i) =>
-      `<button class="btn grade ${cls} ${typed !== null && suggested === i + 1 ? "suggest" : ""}" onclick="answer(${i + 1})">${name}<small>${fmtInterval(schedule(p, i + 1).interval)}</small></button>`).join("") + "</div>";
+      `<button class="btn grade ${cls} ${typed !== null && suggested === i + 1 ? "suggest" : ""}" onclick="answer(${i + 1})">${name}<small>${fmtNext(schedule(p, i + 1, current))}</small></button>`).join("") + "</div>";
     if (typed !== null) h += '<p class="hint center">Nút viền chấm là gợi ý. Nhấn Enter để chọn, hoặc bấm nút khác.</p>';
   }
   const focused = document.activeElement && document.activeElement.id === "typed";
@@ -562,7 +661,7 @@ function answer(grade) {
   if (!current || !revealed) return;
   autoplayOK = true;
   const wasNew = !db.progress[current];
-  const p = schedule(db.progress[current], grade);
+  const p = schedule(db.progress[current], grade, current);
   const dk = db.decks[deckName].key;
   p.deck = dk; p.updated = Date.now();
   db.progress[current] = p;
@@ -583,7 +682,8 @@ document.addEventListener("keydown", e => {
 function fillSettings() {
   $("ownerInput").value = db.settings.owner;
   $("apiUrl").value = db.settings.apiUrl; $("newLimit").value = db.settings.newLimit;
-  $("mode").value = db.settings.mode; $("voice").value = db.settings.voice;
+  $("mode").value = db.settings.mode;
+  $("retention").value = String(db.settings.retention); $("voice").value = db.settings.voice;
 }
 function saveSettings() {
   const url = $("apiUrl").value.trim();
@@ -596,6 +696,7 @@ function saveSettings() {
   document.title = db.settings.owner + "'s learning journal ♥";
   db.settings.newLimit = Math.max(0, parseInt($("newLimit").value) || 0);
   db.settings.mode = $("mode").value; db.settings.voice = $("voice").value;
+  db.settings.retention = parseFloat($("retention").value) || 0.9;
   if (changed) { db.decks = {}; if (!url) useDemo(); }
   save(); flash("", ""); go("home");
   if (url) syncAll(true);

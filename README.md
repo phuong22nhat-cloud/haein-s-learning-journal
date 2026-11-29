@@ -106,6 +106,20 @@ Biểu tượng VOCA TRAIN sẽ nằm trên màn hình chính. Mở ra là ứng
 - **Thêm từ:** gõ thêm dòng vào Sheet. Web tự lấy từ mới mỗi lần mở, hoặc bạn bấm **⟳** để lấy ngay.
 - **Biểu tượng ☁ trên cùng:** màu xanh là đã đồng bộ, ⚠ là chưa gửi được (ví dụ khi mất mạng). Web sẽ tự gửi lại khi có mạng.
 
+## Thuật toán ôn tập (FSRS)
+
+Web dùng **FSRS-5**, thuật toán mà Anki dùng mặc định từ năm 2023. Với mỗi từ, web theo dõi:
+- **Độ bền trí nhớ (S):** sau bao nhiêu ngày thì khả năng bạn còn nhớ giảm xuống 90%.
+- **Độ khó (D):** từ 1 đến 10. Từ hay bị quên sẽ khó dần lên, từ dễ thì ngược lại.
+- **Khả năng còn nhớ (R):** tính theo số ngày kể từ lần ôn trước.
+
+Lịch ôn được xếp để lúc bạn ôn, khả năng còn nhớ đúng bằng **tỉ lệ nhớ mục tiêu** (mặc định 90%, đổi được trong ⚙).
+
+- **Từ mới:** gặp lại sau 1 phút, rồi 10 phút, rồi mới sang ngày sau.
+- **Từ bị quên:** gặp lại sau 10 phút. Web không bắt học lại từ đầu, vì bạn vẫn còn nhớ một phần.
+- **Ôn trễ mà vẫn nhớ:** web hiểu là trí nhớ bền hơn dự kiến, nên giãn lịch xa hơn.
+- **Tránh dồn cục:** khoảng cách ôn được xê dịch nhẹ để các từ học cùng ngày không đến hạn cùng một ngày.
+
 ## Gặp lỗi?
 
 | Lỗi | Cách sửa |

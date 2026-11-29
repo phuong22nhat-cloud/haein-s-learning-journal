@@ -7,7 +7,7 @@
 
 var PROGRESS = '_tiendo';
 var LOG = '_nhatky';
-var P_HEAD = ['id', 'deck', 'ease', 'interval', 'reps', 'lapses', 'due', 'updated'];
+var P_HEAD = ['id', 'deck', 'ease', 'interval', 'reps', 'lapses', 'due', 'updated', 'state', 'S', 'D', 'step', 'last'];
 var L_HEAD = ['date', 'deck', 'new', 'reviews'];
 
 function doGet(e) {
@@ -85,6 +85,9 @@ function readTable(sh) {
 function upsertProgress(items) {
   var sh = sheet(PROGRESS, P_HEAD);
   var data = sh.getDataRange().getValues();
+  // Bảng cũ ít cột hơn: thêm cột mới cho đủ
+  data[0] = P_HEAD.slice();
+  for (var j = 1; j < data.length; j++) while (data[j].length < P_HEAD.length) data[j].push('');
   var index = {};
   for (var i = 1; i < data.length; i++) index[data[i][0]] = i;
   items.forEach(function (p) {

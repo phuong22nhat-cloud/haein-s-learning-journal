@@ -34,12 +34,12 @@
     <div class="banner">
       <div class="banner-small">✦ welcome to ✦</div>
       <h1><span id="ownerName">haein</span>'s<br>learning journal</h1>
-      <div class="banner-sub">♥ một chút mỗi ngày ♥</div>
+      <div class="banner-sub"><span class="h">♥</span> một chút mỗi ngày <span class="h">♥</span></div>
     </div>
     <div class="win w-welcome">
-      <div class="win-title"><span class="t">welcome.exe</span><span class="hearts">♥♥♥</span><span class="ctl">_</span><span class="ctl">×</span></div>
+      <div class="win-title"><span class="t">welcome.exe</span><span class="hearts">♥♥♥</span><span class="ctl min"></span><span class="ctl x"></span></div>
       <div class="hero">
-        <div class="monitor"><div class="screen">VOCA<br>TRAIN<br><span class="blink">♥ PRESS START ♥</span></div></div>
+        <div class="monitor"><div class="screen">VOCA<br>TRAIN<br><span class="blink">PRESS START</span><br><span class="hearts-row">♥ ♥ ♥</span></div></div>
         <div class="monitor-foot"></div>
         <p id="greet"></p>
         <div class="streak" id="streak"></div>
@@ -47,12 +47,12 @@
     </div>
 
     <div class="win w-cal">
-      <div class="win-title"><span class="t">calendar.exe</span><span class="hearts">♥</span><span class="ctl">×</span></div>
+      <div class="win-title"><span class="t">calendar.exe</span><span class="hearts">♥</span><span class="ctl x"></span></div>
       <div class="win-body">
         <div class="cal-head">
-          <button class="btn cal-nav" onclick="moveMonth(-1)" aria-label="Tháng trước">◀</button>
+          <button class="btn cal-nav" onclick="moveMonth(-1)" aria-label="Tháng trước"><span class="tri l"></span></button>
           <b id="calTitle"></b>
-          <button class="btn cal-nav" onclick="moveMonth(1)" aria-label="Tháng sau">▶</button>
+          <button class="btn cal-nav" onclick="moveMonth(1)" aria-label="Tháng sau"><span class="tri r"></span></button>
         </div>
         <div class="cal" id="cal"></div>
         <div class="cal-legend">♥ = hôm đó bạn có học</div>
@@ -60,12 +60,12 @@
     </div>
 
     <div class="win">
-      <div class="win-title"><span class="t">my_decks.exe</span><span class="hearts">♥♥</span><span class="ctl">×</span></div>
+      <div class="win-title"><span class="t">my_decks.exe</span><span class="hearts">♥♥</span><span class="ctl x"></span></div>
       <div class="win-body"><div class="decks" id="decks"></div></div>
     </div>
 
     <div class="win">
-      <div class="win-title"><span class="t">stats.exe</span><span class="hearts">♥♥♥♥</span><span class="ctl">×</span></div>
+      <div class="win-title"><span class="t">stats.exe</span><span class="hearts">♥♥♥♥</span><span class="ctl x"></span></div>
       <div class="win-body" id="stats"></div>
     </div>
   </section>
@@ -73,10 +73,10 @@
   <!-- ================= HỌC ================= -->
   <section id="v-study" class="hidden">
     <div class="win">
-      <div class="win-title"><span class="t" id="studyTitle">deck.exe</span><span class="hearts">♥</span><span class="ctl" style="cursor:pointer" onclick="go('home')" title="Về trang chủ">×</span></div>
+      <div class="win-title"><span class="t" id="studyTitle">deck.exe</span><span class="hearts">♥</span><span class="ctl x" style="cursor:pointer" onclick="go('home')" title="Về trang chủ"></span></div>
       <div class="win-body">
         <div class="study-top">
-          <button class="btn" onclick="go('home')">◀</button>
+          <button class="btn back-btn" onclick="go('home')" aria-label="Về trang chủ"><span class="tri l"></span></button>
           <div class="bar" id="bar"></div>
           <span class="count" id="count"></span>
         </div>
@@ -88,7 +88,7 @@
   <!-- ================= CÀI ĐẶT ================= -->
   <section id="v-settings" class="hidden">
     <div class="win">
-      <div class="win-title"><span class="t">settings.exe</span><span class="ctl" style="cursor:pointer" onclick="go('home')">×</span></div>
+      <div class="win-title"><span class="t">settings.exe</span><span class="ctl x" style="cursor:pointer" onclick="go('home')"></span></div>
       <div class="win-body">
         <label class="f" for="ownerInput">Tên hiện trên tiêu đề</label>
         <input class="f" id="ownerInput" maxlength="24" placeholder="haein">

@@ -379,7 +379,7 @@ function renderHome() {
   const h = new Date().getHours();
   $("greet").textContent = today ? "Hôm nay bạn học rồi, giỏi quá! ♥"
     : h < 11 ? "Chào buổi sáng! Học vài từ nhé ✦" : h < 18 ? "Chiều rồi, học chút nha ✦" : "Tối nay học vài từ thôi cũng được ♥";
-  $("streak").textContent = s.cur ? `♥ chuỗi ${s.cur} ngày liên tiếp` : "♡ bắt đầu chuỗi ngày học mới";
+  $("streak").innerHTML = s.cur ? `<span class="h">♥</span>chuỗi ${s.cur} ngày liên tiếp` : `<span class="h">♡</span>bắt đầu chuỗi ngày học mới`;
   renderCalendar();
   renderDecks();
   renderStats();
@@ -630,7 +630,7 @@ function renderStudy() {
     const L = [["again", "Quên"], ["hard", "Khó"], ["good", "Nhớ"], ["easy", "Dễ"]];
     h += '<div class="row">' + L.map(([cls, name], i) =>
       `<button class="btn grade ${cls} ${typed !== null && suggested === i + 1 ? "suggest" : ""}" onclick="answer(${i + 1})">${name}<small>${fmtNext(schedule(p, i + 1, current))}</small></button>`).join("") + "</div>";
-    if (typed !== null) h += '<p class="hint center">Nút viền chấm là gợi ý. Nhấn Enter để chọn, hoặc bấm nút khác.</p>';
+    if (typed !== null) h += '<p class="hint center">Nút có con trỏ chuột là gợi ý. Nhấn Enter để chọn, hoặc bấm nút khác.</p>';
   }
   const focused = document.activeElement && document.activeElement.id === "typed";
   const keep = focused ? document.activeElement.value : null;

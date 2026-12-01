@@ -101,7 +101,12 @@ Biểu tượng VOCA TRAIN sẽ nằm trên màn hình chính. Mở ra là ứng
 
 - **Trang chủ:** lịch ở trên đánh dấu ♥ những ngày bạn có học, dù chỉ 1 từ. Bên dưới là các bộ thẻ, mỗi bộ ghi số từ cần ôn và số từ mới hôm nay. Bấm **▶ PLAY** để học.
 - **Cuối trang:** bảng thống kê. Chọn **Ngày / Tuần / Tháng** để xem số từ đã học. Chạm hoặc rê chuột vào cột để xem chi tiết.
-- **Khi học:** gõ đáp án, rồi nhấn Enter hoặc bấm **Kiểm tra**. Chữ xanh là đúng, đỏ gạch là gõ sai, cam gạch dưới là còn thiếu. Nút có viền chấm là gợi ý chấm điểm. Bấm Enter để chọn gợi ý, hoặc tự chọn nút khác: **Quên / Khó / Nhớ / Dễ**.
+- **Khi học:** gõ đáp án rồi nhấn Enter (hoặc bấm **Kiểm tra**). Chữ xanh là đúng, đỏ gạch là gõ sai, cam gạch dưới là còn thiếu. Web gợi ý nút chấm điểm bằng **con trỏ chuột trắng**, theo kiểu hiểu ý chứ không bắt lỗi từng chữ:
+  - Đúng hết, chỉ sai dấu, hoặc sai chính tả nhẹ → **Nhớ**
+  - Bỏ bớt từ phụ nhưng đủ ý chính (ví dụ gõ `make decision` cho `to make a decision`) → **Nhớ**
+  - Gần đúng → **Khó**; sai hẳn → **Quên**
+  - Để trống (bạn nhớ trong đầu, không gõ) → **không gợi ý**, bạn tự chọn nút.
+  - Muốn tắt hẳn gợi ý: vào ⚙ → **Gợi ý chấm điểm** → Tắt.
 - **Cách học** (trong ⚙): nhìn nghĩa và hình rồi gõ từ (mặc định), nhìn từ rồi gõ nghĩa, hoặc lật thẻ không gõ.
 - **Thêm từ:** gõ thêm dòng vào Sheet. Web tự lấy từ mới mỗi lần mở, hoặc bạn bấm **⟳** để lấy ngay.
 - **Biểu tượng ☁ trên cùng:** màu xanh là đã đồng bộ, ⚠ là chưa gửi được (ví dụ khi mất mạng). Web sẽ tự gửi lại khi có mạng.

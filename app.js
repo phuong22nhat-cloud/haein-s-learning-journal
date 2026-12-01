@@ -3,7 +3,7 @@
    ================================================================ */
 const KEY = "vocatrain-v2";
 const DAY = 86400000;
-const DEFAULTS = { owner: "haein", retention: 0.9, apiUrl: "", newLimit: 20, mode: "type-word", voice: "auto" };
+const DEFAULTS = { owner: "haein", retention: 0.9, suggest: "on", apiUrl: "", newLimit: 20, mode: "type-word", voice: "auto" };
 
 const DEMO = {
   "Tiếng Hàn công sở (mẫu)": [
@@ -543,16 +543,62 @@ function lcs(a, b) {
   while (j < m) out.push({ t: "miss", c: b[j++] });
   return out;
 }
+// Độ giống nhau giữa 2 chuỗi (0 → 1), dựa trên số lần sửa ký tự (Levenshtein)
+function similar(a, b) {
+  a = [...a]; b = [...b];
+  if (!a.length || !b.length) return 0;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++)
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return 1 - prev[b.length] / Math.max(a.length, b.length);
+}
+const words = s => noMarks(s).split(/[\s.,!?;:"'()~…-]+/).filter(Boolean);
+
+/* Chấm gợi ý: hiểu ý chứ không bắt từng chữ.
+   - Không gõ gì (nhớ trong đầu): không gợi ý, bạn tự chọn.
+   - Đúng hết, hoặc chỉ sai dấu / hoa thường → Nhớ
+   - Sai chính tả nhẹ (giống ≥ 80%) → Nhớ
+   - Bỏ bớt vài từ phụ nhưng có đủ ý chính (≥ 60% số từ) → Nhớ
+   - Gần đúng (giống ≥ 55%, hoặc có ≥ 35% số từ) → Khó
+   - Còn lại → Quên */
 function check(input, answer, multi) {
-  const options = multi ? answer.split(/[,;/]|\n/).map(norm).filter(Boolean) : [norm(answer)];
+  let options = multi ? answer.split(/[,;/]|\n/) : [answer];
+  // phần trong ngoặc là tùy chọn: "(cái) bàn" chấp nhận cả "bàn"
+  options = options.flatMap(o => { const n = norm(o), bare = norm(o.replace(/\([^)]*\)/g, " ")); return n === bare ? [n] : [n, bare]; }).filter(Boolean);
+  if (!options.length) options = [norm(answer)];
   const t = norm(input);
-  if (!t) return { grade: 1, label: "Chưa gõ gì, xem đáp án nhé", best: options[0] || "" };
-  if (options.includes(t)) return { grade: 3, label: "✦ CHÍNH XÁC! ✦", best: t };
-  const loose = options.find(o => noMarks(o) === noMarks(t));
-  if (loose) return { grade: 2, label: "Gần đúng (sai dấu)", best: loose };
-  let best = options[0] || "", score = -1;
-  for (const o of options) { const sc = lcs(t, o).filter(x => x.t === "ok").length / Math.max(o.length, 1); if (sc > score) { score = sc; best = o; } }
-  return { grade: 1, label: "Chưa đúng rồi ♡", best };
+  if (!t) return { grade: 0, label: "Bạn tự chấm nhé ♡", best: options[0] };
+
+  let best = { grade: 1, label: "Chưa đúng rồi ♡", best: options[0], score: -1 };
+  const consider = (grade, label, o, score) => {
+    if (grade > best.grade || (grade === best.grade && score > best.score)) best = { grade, label, best: o, score };
+  };
+  for (const o of options) {
+    if (t === o) return { grade: 3, label: "✦ CHÍNH XÁC! ✦", best: o };
+    const tn = noMarks(t), on = noMarks(o);
+    if (tn === on) { consider(3, "Đúng rồi, chỉ sai dấu", o, 1); continue; }
+    const r = similar(tn, on);
+    // So theo từng từ: bao nhiêu từ của đáp án có trong câu bạn gõ (cho phép sai chính tả nhẹ)
+    // bỏ qua từ phụ rất ngắn (a, to, là…) khi đếm, trừ khi cả câu toàn từ ngắn
+    const keep = ws => { const k = ws.filter(w => [...w].length > 2 || /[\uac00-\ud7af\u1100-\u11ff]/.test(w)); return k.length ? k : ws; };
+    const ow = keep(words(o)), tw = keep(words(t));
+    // hai từ được coi là khớp nếu: giống hệt, sai chính tả nhẹ, hoặc chỉ khác đuôi (ví dụ 보고서 / 보고서를)
+    const same = (x, w) => x === w || (w.length > 2 && similar(x, w) >= 0.75) ||
+      (Math.min(x.length, w.length) >= 4 && (x.startsWith(w) || w.startsWith(x)));
+    const hit = ow.filter(w => tw.some(x => same(x, w))).length;
+    const extra = tw.filter(x => !ow.some(w => same(x, w))).length;
+    const cover = ow.length ? hit / ow.length : 0;
+    const clean = tw.length ? 1 - extra / tw.length : 0;
+    if (r >= 0.8) consider(3, "Đúng rồi, chỉ sai chính tả nhẹ", o, r);
+    else if (ow.length >= 2 && cover >= 0.6 && clean >= 0.6) consider(3, "Đúng ý chính ✦", o, cover);
+    else if (r >= 0.55 || (ow.length >= 2 && cover >= 0.35)) consider(2, "Gần đúng", o, Math.max(r, cover));
+    else consider(1, "Chưa đúng rồi ♡", o, r);
+  }
+  return best;
 }
 const diffHtml = (input, answer) => lcs(norm(input), answer).map(x => `<span class="${x.t}">${esc(x.c)}</span>`).join("");
 
@@ -630,7 +676,9 @@ function renderStudy() {
     const L = [["again", "Quên"], ["hard", "Khó"], ["good", "Nhớ"], ["easy", "Dễ"]];
     h += '<div class="row">' + L.map(([cls, name], i) =>
       `<button class="btn grade ${cls} ${typed !== null && suggested === i + 1 ? "suggest" : ""}" onclick="answer(${i + 1})">${name}<small>${fmtNext(schedule(p, i + 1, current))}</small></button>`).join("") + "</div>";
-    if (typed !== null) h += '<p class="hint center">Nút có con trỏ chuột là gợi ý. Nhấn Enter để chọn, hoặc bấm nút khác.</p>';
+    if (typed !== null) h += suggested
+      ? '<p class="hint center">Nút có con trỏ chuột là gợi ý. Nhấn Enter để chọn, hoặc bấm nút khác nếu bạn thấy chưa đúng.</p>'
+      : '<p class="hint center">Bạn tự chọn mức độ nhớ của mình nhé.</p>';
   }
   const focused = document.activeElement && document.activeElement.id === "typed";
   const keep = focused ? document.activeElement.value : null;
@@ -651,7 +699,7 @@ function reveal() {
   if (mode !== "flip") {
     typed = inp ? inp.value : "";
     const multi = mode === "type-meaning";
-    suggested = check(typed, multi ? c.back : c.front, multi).grade;
+    suggested = db.settings.suggest === "off" ? 0 : check(typed, multi ? c.back : c.front, multi).grade;
   } else typed = null;
   revealed = true; renderStudy();
   if (mode === "type-word") play();
@@ -674,7 +722,12 @@ function answer(grade) {
 
 document.addEventListener("keydown", e => {
   if (view !== "study" || ["INPUT", "SELECT", "TEXTAREA"].includes(e.target.tagName)) return;
-  if (e.code === "Space" || e.key === "Enter") { e.preventDefault(); revealed ? answer(typed !== null ? suggested : 3) : reveal(); }
+  if (e.code === "Space" || e.key === "Enter") {
+    e.preventDefault();
+    if (!revealed) reveal();
+    else if (typed === null) answer(3);
+    else if (suggested) answer(suggested);   // không có gợi ý thì phải tự bấm nút
+  }
   if (revealed && ["1", "2", "3", "4"].includes(e.key)) answer(+e.key);
 });
 
@@ -683,7 +736,8 @@ function fillSettings() {
   $("ownerInput").value = db.settings.owner;
   $("apiUrl").value = db.settings.apiUrl; $("newLimit").value = db.settings.newLimit;
   $("mode").value = db.settings.mode;
-  $("retention").value = String(db.settings.retention); $("voice").value = db.settings.voice;
+  $("retention").value = String(db.settings.retention);
+  $("suggest").value = db.settings.suggest; $("voice").value = db.settings.voice;
 }
 function saveSettings() {
   const url = $("apiUrl").value.trim();
@@ -697,6 +751,7 @@ function saveSettings() {
   db.settings.newLimit = Math.max(0, parseInt($("newLimit").value) || 0);
   db.settings.mode = $("mode").value; db.settings.voice = $("voice").value;
   db.settings.retention = parseFloat($("retention").value) || 0.9;
+  db.settings.suggest = $("suggest").value;
   if (changed) { db.decks = {}; if (!url) useDemo(); }
   save(); flash("", ""); go("home");
   if (url) syncAll(true);

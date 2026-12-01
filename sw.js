@@ -1,6 +1,6 @@
 // Cho phép mở web khi mất mạng và cài như ứng dụng.
 // Mỗi lần sửa app.js / style.css / index.html, tăng số phiên bản dưới đây.
-const CACHE = "vocatrain-v2.5";
+const CACHE = "vocatrain-v2.6";
 const SHELL = ["./", "index.html", "style.css", "app.js", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", e => {

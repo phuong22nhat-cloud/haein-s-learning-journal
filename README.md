@@ -107,11 +107,11 @@ Biểu tượng VOCA TRAIN sẽ nằm trên màn hình chính. Mở ra là ứng
   - Gần đúng → **Khó**; sai hẳn → **Quên**
   - Để trống (bạn nhớ trong đầu, không gõ) → **không gợi ý**, bạn tự chọn nút.
   - Muốn tắt hẳn gợi ý: vào ⚙ → **Gợi ý chấm điểm** → Tắt.
-- **Cách học** (trong ⚙):
-  - Nhìn nghĩa / hình → gõ từ (mặc định)
-  - Nhìn từ → gõ nghĩa
-  - **Nghe → gõ lại (luyện nghe):** web đọc từ hoặc câu, bạn gõ lại đúng cái mình nghe. Bấm 🔊 (hoặc phím Tab) để nghe lại, 🐢 để nghe chậm. Âm thanh lấy từ cột **Âm thanh** nếu có, không có thì dùng giọng đọc của máy.
-  - Lật thẻ, không gõ
+- **Cách học** (chọn ngay trên trang chủ, phía trên các bộ thẻ):
+  - **✎ Gõ từ:** nhìn nghĩa / hình rồi gõ từ vựng.
+  - **✎ Gõ nghĩa:** nhìn từ rồi gõ nghĩa.
+  - **🎧 Nghe:** nghe **file âm thanh bạn thêm trong cột Âm thanh** rồi gõ lại. Bấm 🔊 (hoặc phím Tab) để nghe lại, 🐢 để nghe chậm. Thẻ chưa có file âm thanh sẽ tự chuyển sang Gõ từ. Mỗi bộ thẻ có nhãn 🎧 cho biết bao nhiêu từ đã có file nghe.
+  - **↻ Lật thẻ:** nhìn từ, tự nhớ trong đầu rồi lật thẻ.
 - **Thêm từ:** gõ thêm dòng vào Sheet. Web tự lấy từ mới mỗi lần mở, hoặc bạn bấm **⟳** để lấy ngay.
 - **Biểu tượng ☁ trên cùng:** màu xanh là đã đồng bộ, ⚠ là chưa gửi được (ví dụ khi mất mạng). Web sẽ tự gửi lại khi có mạng.
 

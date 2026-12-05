@@ -156,6 +156,17 @@ main { max-width: 760px; margin: 0 auto; padding: 18px 14px 60px; position: rela
 .cal-legend { margin-top: 10px; font-size: 18px; color: var(--ink-2); }
 
 /* ---------- Bộ thẻ ---------- */
+.mode-pick { margin-bottom: 16px; }
+.mode-label { display: block; margin-bottom: 6px; }
+.modes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+@media (max-width: 600px) { .modes { grid-template-columns: repeat(2, 1fr); } }
+.modes button {
+  display: inline-flex; align-items: center; justify-content: center; line-height: 1;
+  padding: 8px 14px; cursor: pointer; background: var(--white);
+  border: var(--px) solid var(--ink); box-shadow: 3px 3px 0 var(--ink);
+}
+.modes button.on { background: var(--mint-2); transform: translate(3px, 3px); box-shadow: none; }
+.mode-pick .hint { margin-top: 8px; }
 .decks { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
 .deck {
   background: var(--white); border: var(--px) solid var(--ink); box-shadow: 4px 4px 0 var(--ink);

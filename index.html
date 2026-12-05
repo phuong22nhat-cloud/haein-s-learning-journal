@@ -61,7 +61,14 @@
 
     <div class="win">
       <div class="win-title"><span class="t">my_decks.exe</span><span class="hearts">♥♥</span><span class="ctl x"></span></div>
-      <div class="win-body"><div class="decks" id="decks"></div></div>
+      <div class="win-body">
+        <div class="mode-pick">
+          <span class="mode-label">Cách học:</span>
+          <div class="modes" id="modes" role="radiogroup" aria-label="Cách học"></div>
+          <div class="hint" id="modeHint"></div>
+        </div>
+        <div class="decks" id="decks"></div>
+      </div>
     </div>
 
     <div class="win">
@@ -99,14 +106,6 @@
 
         <label class="f" for="newLimit">Số từ mới mỗi ngày (mỗi bộ thẻ)</label>
         <input class="f" id="newLimit" type="number" min="0" max="500">
-
-        <label class="f" for="mode">Cách học</label>
-        <select class="f" id="mode">
-          <option value="type-word">Nhìn nghĩa / hình → gõ từ</option>
-          <option value="type-meaning">Nhìn từ → gõ nghĩa</option>
-          <option value="listen">Nghe → gõ lại (luyện nghe)</option>
-          <option value="flip">Lật thẻ, không gõ</option>
-        </select>
 
         <label class="f" for="suggest">Gợi ý chấm điểm sau khi gõ</label>
         <select class="f" id="suggest">

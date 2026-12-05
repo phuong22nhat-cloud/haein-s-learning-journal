@@ -402,7 +402,22 @@ function renderCalendar() {
   $("cal").innerHTML = html;
 }
 
+/* Chọn cách học ngay trên trang chủ */
+const MODES = [
+  ["type-word", "✎ Gõ từ", "Nhìn nghĩa / hình rồi gõ từ vựng."],
+  ["type-meaning", "✎ Gõ nghĩa", "Nhìn từ rồi gõ nghĩa."],
+  ["listen", "🎧 Nghe", "Nghe file âm thanh trong Sheet rồi gõ lại. Thẻ chưa có file âm thanh sẽ chuyển sang gõ từ."],
+  ["flip", "↻ Lật thẻ", "Nhìn từ, tự nhớ trong đầu rồi lật thẻ."],
+];
+function renderModes() {
+  $("modes").innerHTML = MODES.map(([k, label]) =>
+    `<button class="${k === db.settings.mode ? "on" : ""}" role="radio" aria-checked="${k === db.settings.mode}" onclick="setMode('${k}')">${label}</button>`).join("");
+  $("modeHint").textContent = (MODES.find(m => m[0] === db.settings.mode) || MODES[0])[2];
+}
+function setMode(k) { db.settings.mode = k; save(); renderModes(); renderDecks(); }
+
 function renderDecks() {
+  renderModes();
   const names = Object.keys(db.decks);
   if (!names.length) {
     $("decks").innerHTML = '<div class="hint">Chưa có bộ thẻ nào. Mỗi trang tính (tab) trong Google Sheet sẽ là một bộ thẻ.</div>';
@@ -413,7 +428,7 @@ function renderDecks() {
     const todo = q.due + q.newIds.length;
     return `<div class="deck">
       <h3>${esc(n)}</h3>
-      <div class="badges"><span class="badge due">ôn ${q.due}</span><span class="badge new">mới ${q.newIds.length}</span><span class="badge">${total} từ</span></div>
+      <div class="badges"><span class="badge due">ôn ${q.due}</span><span class="badge new">mới ${q.newIds.length}</span><span class="badge">${total} từ</span>${db.settings.mode === "listen" ? `<span class="badge">🎧 ${db.decks[n].order.filter(id => db.decks[n].cards[id].audio).length}</span>` : ""}</div>
       <button class="btn ${todo ? "pink" : ""} block" onclick='go("study", ${JSON.stringify(n).replace(/'/g, "&#39;")})'>${todo ? "▶ PLAY" : "✓ Xong hôm nay"}</button>
     </div>`;
   }).join("");
@@ -523,7 +538,7 @@ function modeOf(c) {
   const m = db.settings.mode;
   if (m === "type-word" && !c.back && !c.image) return "type-meaning";
   if (m === "type-meaning" && !c.back) return "flip";
-  if (m === "listen" && !c.audio && !db.settings.voice) return "type-word"; // không có âm thanh thì không nghe được
+  if (m === "listen" && !c.audio) return "type-word"; // chế độ nghe chỉ dùng file âm thanh của bạn; thẻ chưa có file thì gõ từ
   return m;
 }
 
@@ -624,11 +639,16 @@ function speakTTS(text, rate = 1) {
 function play(rate = 1) {
   if (!current) return;
   const c = db.decks[deckName].cards[current];
+  const listen = modeOf(c) === "listen";
   if (player) player.pause();
   if (c.audio) {
     player = new Audio(c.audio); player.playbackRate = rate;
-    player.play().catch(() => speakTTS(c.front, rate));
-  } else speakTTS(c.front, rate);
+    player.play().catch(() => {
+      // Chế độ nghe: không thay bằng giọng máy, báo lỗi để bạn kiểm tra file
+      if (listen) { const e = $("audioErr"); if (e) e.textContent = "⚠ Không phát được file âm thanh. Kiểm tra link trong Sheet (file Drive cần chia sẻ \"Bất kỳ ai có đường liên kết\")."; }
+      else speakTTS(c.front, rate);
+    });
+  } else if (!listen) speakTTS(c.front, rate);
 }
 const speakBtn = c => (c.audio || db.settings.voice) ? `<button class="speak" onclick="play()" title="Nghe phát âm">🔊</button>` : "";
 
@@ -659,7 +679,7 @@ function renderStudy() {
     h += `<div class="listen">
       <button class="btn pink play-big" onclick="play()" title="Nghe lại (phím Tab)">🔊<small>nghe lại</small></button>
       <button class="btn play-slow" onclick="play(0.7)" title="Nghe chậm">🐢<small>chậm</small></button>
-    </div>`;
+    </div><div class="hint center" id="audioErr" style="color:var(--red)"></div>`;
   } else h += `<div class="front">${esc(c.front)} ${speakBtn(c)}</div>`;
 
   if (revealed) {
@@ -747,7 +767,6 @@ document.addEventListener("keydown", e => {
 function fillSettings() {
   $("ownerInput").value = db.settings.owner;
   $("apiUrl").value = db.settings.apiUrl; $("newLimit").value = db.settings.newLimit;
-  $("mode").value = db.settings.mode;
   $("retention").value = String(db.settings.retention);
   $("suggest").value = db.settings.suggest; $("voice").value = db.settings.voice;
 }
@@ -761,7 +780,7 @@ function saveSettings() {
   db.settings.owner = $("ownerInput").value.trim() || "haein";
   document.title = db.settings.owner + "'s learning journal ♥";
   db.settings.newLimit = Math.max(0, parseInt($("newLimit").value) || 0);
-  db.settings.mode = $("mode").value; db.settings.voice = $("voice").value;
+  db.settings.voice = $("voice").value;
   db.settings.retention = parseFloat($("retention").value) || 0.9;
   db.settings.suggest = $("suggest").value;
   if (changed) { db.decks = {}; if (!url) useDemo(); }

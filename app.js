@@ -70,7 +70,7 @@ function mediaUrl(url, kind) {
   if (!m) return url;
   return kind === "image"
     ? `https://drive.google.com/thumbnail?id=${m[1]}&sz=w1000`
-    : `https://drive.google.com/uc?export=download&id=${m[1]}`;
+    : "drive:" + m[1];   // âm thanh trên Drive: tải qua Apps Script (xem loadAudio)
 }
 // key: mã cố định của tab (không đổi khi đổi tên tab)
 function buildDeck(name, rows, key) {
@@ -620,7 +620,6 @@ const diffHtml = (input, answer) => lcs(norm(input), answer).map(x => `<span cla
 
 /* Hình & âm thanh */
 const imgHtml = c => c.image ? `<img class="card-img" src="${esc(c.image)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : "";
-let player = null;
 function voiceFor(text) {
   const v = db.settings.voice;
   if (v !== "auto") return v;
@@ -635,20 +634,58 @@ function speakTTS(text, rate = 1) {
   const u = new SpeechSynthesisUtterance(text); u.lang = lang; u.rate = rate;
   speechSynthesis.cancel(); speechSynthesis.speak(u);
 }
+/* File âm thanh trên Google Drive không phát trực tiếp trong trang web được (Google chặn).
+   Vì vậy web nhờ Apps Script (Code.gs) đọc file rồi gửi về, sau đó lưu lại trong máy để lần sau phát ngay. */
+const audioCache = new Map();
+async function loadAudio(src) {
+  if (!src) return null;
+  if (!src.startsWith("drive:")) return src;
+  if (audioCache.has(src)) return audioCache.get(src);
+  const id = src.slice(6);
+  const p = (async () => {
+    const key = "https://audio.cache/" + id;
+    const cache = window.caches ? await caches.open("vocatrain-audio") : null;
+    let res = cache && await cache.match(key);
+    if (!res) {
+      if (!db.settings.apiUrl) return `https://drive.google.com/uc?export=download&id=${id}`;
+      const r = await fetch(db.settings.apiUrl + "?audio=" + encodeURIComponent(id));
+      const j = await r.json();
+      if (!j.ok) throw new Error(j.error || "không đọc được file");
+      const bytes = Uint8Array.from(atob(j.data), ch => ch.charCodeAt(0));
+      res = new Response(new Blob([bytes], { type: j.mime || "audio/mpeg" }));
+      if (cache) await cache.put(key, res.clone());
+    }
+    return URL.createObjectURL(await res.blob());
+  })();
+  audioCache.set(src, p);
+  p.catch(() => audioCache.delete(src));
+  return p;
+}
+function audioError(msg) {
+  const e = $("audioErr");
+  if (e) e.textContent = "⚠ Không phát được file âm thanh (" + msg + "). Kiểm tra link trong Sheet, và bạn đã cập nhật Code.gs mới chưa.";
+}
+// Dùng chung 1 trình phát để điện thoại cho phép tự phát
+const player = new Audio();
 // rate < 1 là phát chậm
-function play(rate = 1) {
+async function play(rate = 1) {
   if (!current) return;
   const c = db.decks[deckName].cards[current];
   const listen = modeOf(c) === "listen";
-  if (player) player.pause();
-  if (c.audio) {
-    player = new Audio(c.audio); player.playbackRate = rate;
-    player.play().catch(() => {
-      // Chế độ nghe: không thay bằng giọng máy, báo lỗi để bạn kiểm tra file
-      if (listen) { const e = $("audioErr"); if (e) e.textContent = "⚠ Không phát được file âm thanh. Kiểm tra link trong Sheet (file Drive cần chia sẻ \"Bất kỳ ai có đường liên kết\")."; }
-      else speakTTS(c.front, rate);
-    });
-  } else if (!listen) speakTTS(c.front, rate);
+  player.pause();
+  if (!c.audio) { if (!listen) speakTTS(c.front, rate); return; }
+  const forCard = current;
+  try {
+    const url = await loadAudio(c.audio);
+    if (forCard !== current) return;          // đã sang thẻ khác
+    if (player.src !== url) player.src = url;
+    player.currentTime = 0; player.playbackRate = rate;
+    await player.play();
+  } catch (err) {
+    if (err && err.name === "NotAllowedError") return; // trình duyệt chưa cho tự phát: bấm 🔊 là nghe được
+    if (listen) audioError(err && err.message || "lỗi");
+    else speakTTS(c.front, rate);
+  }
 }
 const speakBtn = c => (c.audio || db.settings.voice) ? `<button class="speak" onclick="play()" title="Nghe phát âm">🔊</button>` : "";
 

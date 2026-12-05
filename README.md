@@ -60,6 +60,8 @@ Bước này tạo một "cầu nối" để web đọc từ vựng và lưu ti�
 8. Google sẽ hiện cảnh báo **"Google chưa xác minh ứng dụng này"**. Đây là bình thường, vì đoạn mã do chính bạn tạo. Bấm **Nâng cao** (Advanced), rồi **Đi tới VOCA TRAIN (không an toàn)**, rồi **Cho phép** (Allow).
 9. Sao chép **URL ứng dụng web**. Link có dạng `https://script.google.com/macros/s/.../exec`. Đây là link kết nối, hãy giữ riêng cho mình, đừng đăng công khai.
 
+**Về quyền truy cập Drive:** Code.gs đọc file âm thanh trên Google Drive giúp web, vì Google không cho trang web phát thẳng file Drive. Do đó khi cấp quyền, Google sẽ hỏi thêm quyền **xem file trên Google Drive**. Bạn cứ bấm **Cho phép**.
+
 **Nếu sau này mình gửi bạn file `Code.gs` mới:** dán đè nội dung mới, bấm Lưu, rồi chọn **Triển khai → Quản lý các bản triển khai** (Manage deployments). Bấm ✏️, mục **Phiên bản** chọn **Phiên bản mới**, rồi bấm **Triển khai**. Link giữ nguyên, không cần đổi trong web.
 
 ---

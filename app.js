@@ -619,12 +619,27 @@ function speakTTS(text) {
   const u = new SpeechSynthesisUtterance(text); u.lang = lang;
   speechSynthesis.cancel(); speechSynthesis.speak(u);
 }
+// File trên Google Drive không phát thẳng được trong app, nên lấy qua Apps Script (?audio=ID).
+const audioCache = {};
+function audioSrc(url) {
+  const m = url.match(/drive\.google\.com\/.*[?&]id=([a-zA-Z0-9_-]+)/);
+  if (!m || !db.settings.apiUrl) return Promise.resolve(url);
+  if (!audioCache[m[1]]) {
+    audioCache[m[1]] = fetch(db.settings.apiUrl + "?audio=" + m[1])
+      .then(r => r.json())
+      .then(d => { if (!d.ok) throw new Error(d.error); return `data:${d.mime};base64,${d.data}`; })
+      .catch(e => { delete audioCache[m[1]]; throw e; });
+  }
+  return audioCache[m[1]];
+}
 function play() {
   if (!current) return;
   const c = db.decks[deckName].cards[current];
   if (player) player.pause();
-  if (c.audio) { player = new Audio(c.audio); player.play().catch(() => speakTTS(c.front)); }
-  else speakTTS(c.front);
+  if (!c.audio) { speakTTS(c.front); return; }
+  audioSrc(c.audio)
+    .then(src => { player = new Audio(src); return player.play(); })
+    .catch(() => speakTTS(c.front));
 }
 const speakBtn = c => (c.audio || db.settings.voice) ? `<button class="speak" onclick="play()" title="Nghe phát âm">🔊</button>` : "";
 
@@ -647,6 +662,7 @@ function renderStudy() {
     return;
   }
   const c = deck.cards[current], p = db.progress[current], mode = modeOf(c);
+  if (c.audio) audioSrc(c.audio).catch(() => {}); // tải trước để bấm 🔊 là phát liền
   let h = `<div class="card"><div class="tag">${p ? "♻ ôn tập" : "✦ từ mới"}</div>`;
   if (mode === "type-word") {
     h += imgHtml(c);

@@ -59,9 +59,11 @@ const COLS = {
   audio: /^(âm thanh|am thanh|audio|sound|phát âm|phat am)/,
 };
 function mapColumns(first) {
-  const head = first.map(c => String(c).trim().toLowerCase());
+  // Chuẩn hóa tiêu đề: bộ gõ tiếng Việt có thể tạo chữ có dấu theo 2 kiểu mã khác nhau
+  const head = first.map(c => String(c).normalize("NFC").trim().toLowerCase().replace(/\s+/g, " "));
+  const plain = h => h.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d");
   const col = {}; let found = 0;
-  for (const k in COLS) { col[k] = head.findIndex(h => COLS[k].test(h)); if (col[k] >= 0) found++; }
+  for (const k in COLS) { col[k] = head.findIndex(h => COLS[k].test(h) || COLS[k].test(plain(h))); if (col[k] >= 0) found++; }
   if (col.front >= 0 && found >= 2) { col.header = true; return col; }
   return { front: 0, back: 1, example: 2, note: 3, image: 4, audio: 5, script: 6, header: false };
 }
@@ -606,7 +608,7 @@ function check(input, answer, multi, listen) {
     if (grade > best.grade || (grade === best.grade && score > best.score)) best = { grade, label, best: o, score };
   };
   for (const o of options) {
-    const bare = x => x.replace(/[.,!?;:"'()~…\-]/g, " ").replace(/\s+/g, " ").trim();
+    const bare = x => x.replace(/['’]/g, "").replace(/[.,!?;:"()~…\-]/g, " ").replace(/\s+/g, " ").trim();
     if (t === o || bare(t) === bare(o)) return { grade: 3, label: "✦ CHÍNH XÁC! ✦", best: o };   // chỉ khác dấu câu vẫn là chính xác
     if (bare(t).replace(/ /g, "") === bare(o).replace(/ /g, "")) { consider(3, "Đúng rồi, chỉ sai khoảng cách chữ", o, 1); continue; }
     const tn = noMarks(t), on = noMarks(o);

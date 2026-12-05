@@ -1,7 +1,7 @@
 // Cho phép mở web khi mất mạng và cài như ứng dụng.
-// Mỗi lần sửa app.js / style.css / index.html, tăng số phiên bản dưới đây.
-const CACHE = "vocatrain-v2.8";
-const SHELL = ["./", "index.html", "style.css", "app.js", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
+// Mỗi lần sửa app.js / style.css, tăng số phiên bản ở đây VÀ ở index.html (?v=...).
+const CACHE = "vocatrain-v2.9";
+const SHELL = ["./", "index.html", "style.css?v=2.9", "app.js?v=2.9", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -23,7 +23,7 @@ self.addEventListener("fetch", e => {
   }
   if (url.origin !== location.origin) return;
   // File của web: ưu tiên bản mới trên mạng, mất mạng thì dùng bản đã lưu
-  e.respondWith(fetch(e.request).then(res => {
+  e.respondWith(fetch(e.request, { cache: "no-cache" }).then(res => {
     const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); return res;
   }).catch(() => caches.match(e.request, { ignoreSearch: true })));
 });

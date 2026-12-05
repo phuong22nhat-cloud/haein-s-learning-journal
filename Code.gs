@@ -9,10 +9,8 @@ var PROGRESS = '_tiendo';
 var LOG = '_nhatky';
 var P_HEAD = ['id', 'deck', 'ease', 'interval', 'reps', 'lapses', 'due', 'updated', 'state', 'S', 'D', 'step', 'last'];
 var L_HEAD = ['date', 'deck', 'new', 'reviews'];
-var AUDIO_FOLDER = 'ID_THU_MUC_AUDIO'; // dán ID thư mục audio trên Drive vào đây
 
 function doGet(e) {
-  if (e && e.parameter && e.parameter.audio) return audioFile(e.parameter.audio);
   var ss = SpreadsheetApp.getActive();
   var decks = [];
   ss.getSheets().forEach(function (sh) {
@@ -115,20 +113,6 @@ function addLog(items) {
   var range = sh.getRange(1, 1, data.length, L_HEAD.length);
   range.setNumberFormat('@'); // giữ ngày ở dạng chữ yyyy-mm-dd
   range.setValues(data);
-}
-
-/* Trả file âm thanh (chỉ file nằm trong thư mục AUDIO_FOLDER) dưới dạng base64. */
-function audioFile(id) {
-  try {
-    var file = DriveApp.getFileById(id);
-    var ok = false, parents = file.getParents();
-    while (parents.hasNext()) if (parents.next().getId() === AUDIO_FOLDER) ok = true;
-    if (!ok) return json({ ok: false, error: 'File không nằm trong thư mục audio' });
-    var blob = file.getBlob();
-    return json({ ok: true, mime: blob.getContentType() || 'audio/mpeg', data: Utilities.base64Encode(blob.getBytes()) });
-  } catch (err) {
-    return json({ ok: false, error: String(err) });
-  }
 }
 
 function json(o) {

@@ -187,6 +187,10 @@ main { max-width: 760px; margin: 0 auto; padding: 18px 14px 60px; position: rela
 .card .example { color: var(--ink-2); font-size: 18px; white-space: pre-wrap; }
 .card .note { color: var(--ink-2); font-size: 17px; white-space: pre-wrap; }
 .card-img { max-width: 100%; max-height: 220px; margin: 0 auto; display: block; border: var(--px) solid var(--ink); image-rendering: auto; }
+.listen { display: flex; justify-content: center; align-items: stretch; gap: 14px; padding: 10px 0; }
+.listen .play-big { font-size: 46px; width: 120px; height: 110px; }
+.listen .play-slow { font-size: 30px; width: 80px; height: 110px; }
+.listen small { font-size: 17px; margin-top: 4px; }
 .speak { background: none; border: none; cursor: pointer; font-size: 26px; padding: 0 4px; vertical-align: middle; }
 
 .typein input {

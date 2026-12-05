@@ -337,7 +337,7 @@ function go(v, deck) {
   view = v; if (deck !== undefined) deckName = deck;
   ["home", "study", "settings"].forEach(x => $("v-" + x).classList.toggle("hidden", x !== v));
   if (v === "settings") fillSettings();
-  if (v === "study") { current = null; sessionDone = 0; }
+  if (v === "study") { current = null; sessionDone = 0; autoplayOK = true; }
   location.hash = v === "study" ? "study/" + encodeURIComponent(deckName) : v === "settings" ? "settings" : "";
   window.scrollTo(0, 0);
   refresh();
@@ -523,6 +523,7 @@ function modeOf(c) {
   const m = db.settings.mode;
   if (m === "type-word" && !c.back && !c.image) return "type-meaning";
   if (m === "type-meaning" && !c.back) return "flip";
+  if (m === "listen" && !c.audio && !db.settings.voice) return "type-word"; // không có âm thanh thì không nghe được
   return m;
 }
 
@@ -613,33 +614,21 @@ function voiceFor(text) {
   if (/[一-鿿]/.test(text)) return "zh-CN";
   return "en-US";
 }
-function speakTTS(text) {
+function speakTTS(text, rate = 1) {
   const lang = voiceFor(text);
   if (!lang || !window.speechSynthesis) return;
-  const u = new SpeechSynthesisUtterance(text); u.lang = lang;
+  const u = new SpeechSynthesisUtterance(text); u.lang = lang; u.rate = rate;
   speechSynthesis.cancel(); speechSynthesis.speak(u);
 }
-// File trên Google Drive không phát thẳng được trong app, nên lấy qua Apps Script (?audio=ID).
-const audioCache = {};
-function audioSrc(url) {
-  const m = url.match(/drive\.google\.com\/.*[?&]id=([a-zA-Z0-9_-]+)/);
-  if (!m || !db.settings.apiUrl) return Promise.resolve(url);
-  if (!audioCache[m[1]]) {
-    audioCache[m[1]] = fetch(db.settings.apiUrl + "?audio=" + m[1])
-      .then(r => r.json())
-      .then(d => { if (!d.ok) throw new Error(d.error); return `data:${d.mime};base64,${d.data}`; })
-      .catch(e => { delete audioCache[m[1]]; throw e; });
-  }
-  return audioCache[m[1]];
-}
-function play() {
+// rate < 1 là phát chậm
+function play(rate = 1) {
   if (!current) return;
   const c = db.decks[deckName].cards[current];
   if (player) player.pause();
-  if (!c.audio) { speakTTS(c.front); return; }
-  audioSrc(c.audio)
-    .then(src => { player = new Audio(src); return player.play(); })
-    .catch(() => speakTTS(c.front));
+  if (c.audio) {
+    player = new Audio(c.audio); player.playbackRate = rate;
+    player.play().catch(() => speakTTS(c.front, rate));
+  } else speakTTS(c.front, rate);
 }
 const speakBtn = c => (c.audio || db.settings.voice) ? `<button class="speak" onclick="play()" title="Nghe phát âm">🔊</button>` : "";
 
@@ -662,21 +651,26 @@ function renderStudy() {
     return;
   }
   const c = deck.cards[current], p = db.progress[current], mode = modeOf(c);
-  if (c.audio) audioSrc(c.audio).catch(() => {}); // tải trước để bấm 🔊 là phát liền
   let h = `<div class="card"><div class="tag">${p ? "♻ ôn tập" : "✦ từ mới"}</div>`;
   if (mode === "type-word") {
     h += imgHtml(c);
     if (c.back) h += `<div class="prompt">${esc(c.back)}</div>`;
+  } else if (mode === "listen") {
+    h += `<div class="listen">
+      <button class="btn pink play-big" onclick="play()" title="Nghe lại (phím Tab)">🔊<small>nghe lại</small></button>
+      <button class="btn play-slow" onclick="play(0.7)" title="Nghe chậm">🐢<small>chậm</small></button>
+    </div>`;
   } else h += `<div class="front">${esc(c.front)} ${speakBtn(c)}</div>`;
 
   if (revealed) {
     h += '<div class="back">';
     if (typed !== null) {
-      const multi = mode === "type-meaning", r = check(typed, multi ? c.back : c.front, multi);
+      const multi = mode === "type-meaning", r = check(typed, multi ? c.back : c.front, multi); // nghe: so với từ gốc
       h += `<div class="verdict">${r.label}</div>`;
       if (norm(typed)) h += `<div class="cmp">${diffHtml(typed, r.best)}</div>`;
     }
     if (mode === "type-word") h += `<div class="front">${esc(c.front)} ${speakBtn(c)}</div>`;
+    else if (mode === "listen") { h += `<div class="front">${esc(c.front)} ${speakBtn(c)}</div>` + imgHtml(c); if (c.back) h += `<div class="meaning">${esc(c.back)}</div>`; }
     else { h += imgHtml(c); if (c.back) h += `<div class="meaning">${esc(c.back)}</div>`; }
     if (c.example) h += `<div class="example">${esc(c.example)}</div>`;
     if (c.note) h += `<div class="note">${esc(c.note)}</div>`;
@@ -686,7 +680,7 @@ function renderStudy() {
 
   if (!revealed) {
     if (mode === "flip") h += '<div class="row"><button class="btn mint" onclick="reveal()">Hiện nghĩa<small>phím cách</small></button></div>';
-    else h += `<div class="typein" style="margin-top:12px"><input id="typed" placeholder="${mode === "type-word" ? "gõ từ vựng..." : "gõ nghĩa..."}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+    else h += `<div class="typein" style="margin-top:12px"><input id="typed" placeholder="${mode === "type-word" ? "gõ từ vựng..." : mode === "listen" ? "nghe rồi gõ lại..." : "gõ nghĩa..."}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
       <div class="row"><button class="btn mint" onclick="reveal()">Kiểm tra<small>Enter</small></button></div>`;
   } else {
     const L = [["again", "Quên"], ["hard", "Khó"], ["good", "Nhớ"], ["easy", "Dễ"]];
@@ -704,6 +698,8 @@ function renderStudy() {
     if (keep !== null) inp.value = keep;
     inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); reveal(); } });
     if (fresh || focused) inp.focus();
+    // Chế độ nghe: phím Tab trong ô gõ = nghe lại
+    if (mode === "listen") inp.addEventListener("keydown", e => { if (e.key === "Tab") { e.preventDefault(); play(); } });
   }
   if (fresh && mode !== "type-word" && autoplayOK) play();
 }

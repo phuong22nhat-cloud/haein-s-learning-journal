@@ -24,15 +24,16 @@ Bạn làm theo 4 bước dưới đây. Chỉ cần làm **một lần**.
 2. Mỗi tab là một bộ thẻ. Đổi tên tab (bấm đúp vào tên tab ở dưới cùng) thành tên bộ thẻ. Bấm dấu **+** ở góc dưới bên trái để thêm tab mới.
 3. Dòng 1 của **mỗi** tab là tiêu đề:
 
-   | Từ | Nghĩa | Ví dụ | Ghi chú | Hình ảnh | Âm thanh |
-   |---|---|---|---|---|---|
-   | 회의 | cuộc họp | 오늘 오후에 회의가 있어요. | danh từ | (link ảnh) | (link âm thanh) |
-   | 보고서 | báo cáo | | | | |
+   | Từ | Nghĩa | Ví dụ | Ghi chú | Hình ảnh | Âm thanh | Câu nghe |
+   |---|---|---|---|---|---|---|
+   | 회의 | cuộc họp | 오늘 오후에 회의가 있어요. | danh từ | (link ảnh) | (link âm thanh) | 음, 오늘 오후에 회의 있어요. |
+   | 보고서 | báo cáo | | | | | |
 
    - Chỉ cột **Từ** là bắt buộc. Cột nào không dùng thì để trống, hoặc xóa đi cũng được.
    - **Nghĩa** có nhiều cách viết thì ngăn cách bằng dấu phẩy, ví dụ `cuộc họp, buổi họp`. Khi gõ, bạn đúng một cách là được.
    - **Hình ảnh**: dán link ảnh, hoặc dùng công thức `=IMAGE("link ảnh")` để thấy luôn ảnh trong Sheet.
    - **Âm thanh**: dán link file .mp3. Để trống thì web dùng giọng đọc của máy (tự nhận tiếng Hàn hay tiếng Anh).
+   - **Câu nghe**: chép lại nguyên câu được nói trong file âm thanh. Đây là đáp án của chế độ 🎧 Nghe. Để trống thì web dùng cột Ví dụ, Ví dụ cũng trống thì dùng cột Từ.
 4. Bạn thoải mái trang trí Sheet (font, màu, cỡ chữ, độ rộng cột), đổi tên file, đổi tên tab hay đổi thứ tự cột. Tiến độ không bị ảnh hưởng. Chỉ cần **giữ nguyên chữ ở dòng tiêu đề** (Từ, Nghĩa…) để web biết cột nào là cột nào. Lưu ý: nếu sửa chính chữ ở cột **Từ** (ví dụ sửa lỗi chính tả), web sẽ coi đó là từ mới.
 5. Tab có tên bắt đầu bằng dấu gạch dưới `_` sẽ bị bỏ qua. Web sẽ tự tạo 2 tab ẩn là `_tiendo` và `_nhatky` để lưu tiến độ. **Đừng xóa hay sửa 2 tab này.**
 
@@ -112,7 +113,7 @@ Biểu tượng VOCA TRAIN sẽ nằm trên màn hình chính. Mở ra là ứng
 - **Cách học** (chọn ngay trên trang chủ, phía trên các bộ thẻ):
   - **✎ Gõ từ:** nhìn nghĩa / hình rồi gõ từ vựng.
   - **✎ Gõ nghĩa:** nhìn từ rồi gõ nghĩa.
-  - **🎧 Nghe:** nghe **file âm thanh bạn thêm trong cột Âm thanh** rồi gõ lại. Bấm 🔊 (hoặc phím Tab) để nghe lại, 🐢 để nghe chậm. Thẻ chưa có file âm thanh sẽ tự chuyển sang Gõ từ. Mỗi bộ thẻ có nhãn 🎧 cho biết bao nhiêu từ đã có file nghe.
+  - **🎧 Nghe:** nghe **file âm thanh bạn thêm trong cột Âm thanh** rồi gõ lại **cả câu** (đáp án lấy từ cột Câu nghe, trống thì lấy Ví dụ). Tiếng đệm như 음, 어, uh, um, ờ và chú thích trong [ ] không tính; sai dấu câu hay khoảng cách chữ vẫn được tính đúng. Bấm 🔊 (hoặc phím Tab) để nghe lại, 🐢 để nghe chậm. Thẻ chưa có file âm thanh sẽ tự chuyển sang Gõ từ. Mỗi bộ thẻ có nhãn 🎧 cho biết bao nhiêu từ đã có file nghe.
   - **↻ Lật thẻ:** nhìn từ, tự nhớ trong đầu rồi lật thẻ.
 - **Thêm từ:** gõ thêm dòng vào Sheet. Web tự lấy từ mới mỗi lần mở, hoặc bạn bấm **⟳** để lấy ngay.
 - **Biểu tượng ☁ trên cùng:** màu xanh là đã đồng bộ, ⚠ là chưa gửi được (ví dụ khi mất mạng). Web sẽ tự gửi lại khi có mạng.

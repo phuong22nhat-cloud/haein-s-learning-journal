@@ -52,7 +52,8 @@ const cardId = (deck, front) => hash(deck) + "-" + hash(front);
 const COLS = {
   front: /^(từ|tu|từ vựng|word|vocab|front|mặt trước|단어)/,
   back: /^(nghĩa|nghia|meaning|back|mặt sau|definition|뜻)/,
-  example: /^(ví dụ|vi du|example|câu|예문)/,
+  example: /^(ví dụ|vi du|example|câu ví dụ|예문)/,
+  script: /^(câu nghe|cau nghe|lời nghe|loi nghe|lời thoại|loi thoai|lời audio|loi audio|transcript|script|대사)/,
   note: /^(ghi chú|ghi chu|note|phiên âm|phien am)/,
   image: /^(hình|hinh|ảnh|anh|image|picture|img)/,
   audio: /^(âm thanh|am thanh|audio|sound|phát âm|phat am)/,
@@ -62,7 +63,7 @@ function mapColumns(first) {
   const col = {}; let found = 0;
   for (const k in COLS) { col[k] = head.findIndex(h => COLS[k].test(h)); if (col[k] >= 0) found++; }
   if (col.front >= 0 && found >= 2) { col.header = true; return col; }
-  return { front: 0, back: 1, example: 2, note: 3, image: 4, audio: 5, header: false };
+  return { front: 0, back: 1, example: 2, note: 3, image: 4, audio: 5, script: 6, header: false };
 }
 function mediaUrl(url, kind) {
   if (!url) return "";
@@ -84,7 +85,7 @@ function buildDeck(name, rows, key) {
     if (!front) continue;
     const id = cardId(key, front);
     if (cards[id]) continue;
-    cards[id] = { front, back: get(r, "back"), example: get(r, "example"), note: get(r, "note"),
+    cards[id] = { front, back: get(r, "back"), example: get(r, "example"), note: get(r, "note"), script: get(r, "script"),
                   image: mediaUrl(get(r, "image"), "image"), audio: mediaUrl(get(r, "audio"), "audio") };
     order.push(id);
   }
@@ -581,7 +582,18 @@ const words = s => noMarks(s).split(/[\s.,!?;:"'()~…-]+/).filter(Boolean);
    - Bỏ bớt vài từ phụ nhưng có đủ ý chính (≥ 60% số từ) → Nhớ
    - Gần đúng (giống ≥ 55%, hoặc có ≥ 35% số từ) → Khó
    - Còn lại → Quên */
-function check(input, answer, multi) {
+// Đáp án của từng chế độ. Chế độ nghe: cả câu trong audio (cột Câu nghe → nếu trống thì Ví dụ → nếu trống thì Từ)
+function answerOf(c, mode) {
+  if (mode === "type-meaning") return c.back;
+  if (mode === "listen") return c.script || c.example || c.front;
+  return c.front;
+}
+// Tiếng đệm trong audio (ờ, ừm, uh…) và chú thích trong [ ] không tính khi chấm
+const FILLERS = new Set(["음", "으음", "음음", "어", "엄", "아", "흠", "uh", "um", "umm", "uhm", "hmm", "er", "erm", "ah", "à", "ờ", "ừ", "ừm"]);
+const dropFillers = s => s.replace(/\[[^\]]*\]/g, " ").split(/\s+/).filter(w => !FILLERS.has(w.toLowerCase().replace(/[.,!?…~]+$/, ""))).join(" ");
+
+function check(input, answer, multi, listen) {
+  if (listen) { input = dropFillers(input); answer = dropFillers(answer); }
   let options = multi ? answer.split(/[,;/]|\n/) : [answer];
   // phần trong ngoặc là tùy chọn: "(cái) bàn" chấp nhận cả "bàn"
   options = options.flatMap(o => { const n = norm(o), bare = norm(o.replace(/\([^)]*\)/g, " ")); return n === bare ? [n] : [n, bare]; }).filter(Boolean);
@@ -594,7 +606,9 @@ function check(input, answer, multi) {
     if (grade > best.grade || (grade === best.grade && score > best.score)) best = { grade, label, best: o, score };
   };
   for (const o of options) {
-    if (t === o) return { grade: 3, label: "✦ CHÍNH XÁC! ✦", best: o };
+    const bare = x => x.replace(/[.,!?;:"'()~…\-]/g, " ").replace(/\s+/g, " ").trim();
+    if (t === o || bare(t) === bare(o)) return { grade: 3, label: "✦ CHÍNH XÁC! ✦", best: o };   // chỉ khác dấu câu vẫn là chính xác
+    if (bare(t).replace(/ /g, "") === bare(o).replace(/ /g, "")) { consider(3, "Đúng rồi, chỉ sai khoảng cách chữ", o, 1); continue; }
     const tn = noMarks(t), on = noMarks(o);
     if (tn === on) { consider(3, "Đúng rồi, chỉ sai dấu", o, 1); continue; }
     const r = similar(tn, on);
@@ -722,14 +736,20 @@ function renderStudy() {
   if (revealed) {
     h += '<div class="back">';
     if (typed !== null) {
-      const multi = mode === "type-meaning", r = check(typed, multi ? c.back : c.front, multi); // nghe: so với từ gốc
+      const multi = mode === "type-meaning", r = check(typed, answerOf(c, mode), multi, mode === "listen");
       h += `<div class="verdict">${r.label}</div>`;
       if (norm(typed)) h += `<div class="cmp">${diffHtml(typed, r.best)}</div>`;
     }
     if (mode === "type-word") h += `<div class="front">${esc(c.front)} ${speakBtn(c)}</div>`;
-    else if (mode === "listen") { h += `<div class="front">${esc(c.front)} ${speakBtn(c)}</div>` + imgHtml(c); if (c.back) h += `<div class="meaning">${esc(c.back)}</div>`; }
+    else if (mode === "listen") {
+      const ans = answerOf(c, mode);
+      h += `<div class="meaning">${esc(ans)} ${speakBtn(c)}</div>`;
+      if (ans !== c.front) h += `<div class="tag">từ vựng: <b>${esc(c.front)}</b>${c.back ? " · " + esc(c.back) : ""}</div>`;
+      else if (c.back) h += `<div class="meaning">${esc(c.back)}</div>`;
+      h += imgHtml(c);
+    }
     else { h += imgHtml(c); if (c.back) h += `<div class="meaning">${esc(c.back)}</div>`; }
-    if (c.example) h += `<div class="example">${esc(c.example)}</div>`;
+    if (c.example && !(mode === "listen" && answerOf(c, mode) === c.example)) h += `<div class="example">${esc(c.example)}</div>`;
     if (c.note) h += `<div class="note">${esc(c.note)}</div>`;
     h += "</div>";
   }
@@ -768,7 +788,7 @@ function reveal() {
   if (mode !== "flip") {
     typed = inp ? inp.value : "";
     const multi = mode === "type-meaning";
-    suggested = db.settings.suggest === "off" ? 0 : check(typed, multi ? c.back : c.front, multi).grade;
+    suggested = db.settings.suggest === "off" ? 0 : check(typed, answerOf(c, mode), multi, mode === "listen").grade;
   } else typed = null;
   revealed = true; renderStudy();
   if (mode === "type-word") play();
